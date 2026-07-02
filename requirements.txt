@@ -1,0 +1,10 @@
+# Lift Safety System — Dependencies
+# Install with: pip install -r requirements.txt
+
+# Computer vision & detection
+opencv-python>=4.9.0
+ultralytics>=8.2.0      # YOLOv8 — person & animal detection
+
+# Raspberry Pi (uncomment when deploying on Pi)
+# RPi.GPIO>=0.7.1
+# picamera2>=0.3.12
