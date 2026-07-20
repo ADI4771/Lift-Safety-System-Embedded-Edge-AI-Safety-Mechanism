@@ -161,8 +161,8 @@ lift-safety-system/
 │   ├── main.py                 # Entry point + 3 scripted test scenarios
 │   └── make_test_images.py     # Generates 8 synthetic test frames
 │
-└── quantization/
-    └── benchmark_yolov8.py     # FP32 vs INT8 export, quantize, benchmark
+└── quant/
+    └── qt.py     # FP32 vs INT8 export, quantize, benchmark
 ```
 
 ---
