@@ -1,0 +1,28 @@
+# /etc/systemd/system/lift-safety.service
+#
+# Install:
+#   sudo cp lift-safety.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now lift-safety
+#
+# Requires: pip install systemd-python  (for sd_notify watchdog pings)
+# Requires: run_on_pi() as the actual entry point (add a one-line
+#           `run_on_pi()` call to main.py's __main__ block on-device,
+#           since __main__ currently calls simulate() for dev testing).
+
+[Unit]
+Description=Lift Occupant Safety System
+After=multi-user.target
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/python3 /home/pi/lift_safety/main.py
+WorkingDirectory=/home/pi/lift_safety
+User=pi
+Restart=on-failure
+RestartSec=2
+WatchdogSec=30
+NotifyAccess=main
+
+[Install]
+WantedBy=multi-user.target

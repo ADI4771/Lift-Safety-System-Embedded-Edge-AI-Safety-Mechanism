@@ -1,34 +1,44 @@
-
-
+import sys
 import time
+import signal
 import logging
-from lift_safety import LiftSafetySystem
+from lift_safety import LiftSafetySystem, Config, HARDWARE_AVAILABLE
 
 log = logging.getLogger("Main")
 
 
 def run_on_pi():
-    """
-    Production entry point.
-    Wire GPIO interrupt to door sensor pin,
-    then block forever.
-    """
-    # import RPi.GPIO as GPIO
-    # from lift_safety import Config
+
+    if not HARDWARE_AVAILABLE:
+        log.error(
+            "RPi.GPIO not available - run_on_pi() requires real hardware. "
+            "Use simulate() for development instead."
+        )
+        return
+
+    import RPi.GPIO as GPIO
 
     system = LiftSafetySystem()
 
-    # GPIO.add_event_detect(
-    #     Config.PIN_DOOR_SENSOR,
-    #     GPIO.BOTH,
-    #     callback=lambda ch: (
-    #         system.on_door_open()  if GPIO.input(ch) == GPIO.HIGH
-    #         else system.on_door_close()
-    #     ),
-    #     bouncetime=300
-    # )
+    def _handle_signal(signum, frame):
+        log.info(f"Received signal {signum} - shutting down.")
+        system.shutdown()
+        sys.exit(0)
 
-    log.info("System running. Press Ctrl+C to stop.")
+    signal.signal(signal.SIGTERM, _handle_signal)
+    signal.signal(signal.SIGINT, _handle_signal)
+
+    GPIO.add_event_detect(
+        Config.PIN_DOOR_SENSOR,
+        GPIO.BOTH,
+        callback=lambda ch: (
+            system.on_door_open() if GPIO.input(ch) == GPIO.HIGH
+            else system.on_door_close()
+        ),
+        bouncetime=300
+    )
+
+    log.info("System running. Press Ctrl+C to stop (or `systemctl stop lift-safety`).")
     try:
         while True:
             time.sleep(1)
@@ -37,19 +47,30 @@ def run_on_pi():
 
 
 def simulate():
-
     import lift_safety as ls
 
-
     class FakeHardware(ls.Hardware):
-        def __init__(self): pass
+        def __init__(self):
+            self._lock_engaged = False
+            self._doors_held   = False
+            self._led_state    = (False, False)
+            self._buzzer_on    = False
+            self._buzzer_pwm   = None
+
         def lock_lift(self):       log.warning(" [SIM] Lift LOCKED")
         def unlock_lift(self):     log.info   (" [SIM] Lift UNLOCKED")
         def hold_doors_open(self): log.warning(" [SIM] Doors held OPEN")
         def release_doors(self):   log.info   (" [SIM] Doors released")
-        def cleanup(self):         pass
+        def set_led(self, green, red):
+            if (green, red) != self._led_state:
+                self._led_state = (green, red)
+                log.info(f" [SIM] LED -> green={green} red={red}")
+        def set_buzzer(self, on):
+            if on != self._buzzer_on:
+                self._buzzer_on = on
+                log.info(f" [SIM] Buzzer -> {'ON' if on else 'off'}")
+        def cleanup(self): pass
 
-  
     class ScriptedCameraLoop(ls.CameraLoop):
         def __init__(self, shared, hw, detector, script):
             super().__init__(shared, hw, detector)
@@ -66,10 +87,9 @@ def simulate():
                 self._transition(snap, current_state)
             log.info(" [SIM] Script finished.")
 
-    # ── Scenario: child enters, adult joins within grace period ───────────────
     def scenario_adult_arrives_in_time():
         print("\n" + "="*60)
-        print("SCENARIO 1: Child alone → adult arrives within grace period")
+        print("SCENARIO 1: Child alone -> adult arrives within grace period")
         print("="*60)
 
         system = LiftSafetySystem()
@@ -77,9 +97,9 @@ def simulate():
 
         OC = ls.OccupantSnapshot
         script = [
-            (0.5, OC(children=1)),           # child enters
-            (5.0, OC(adults=1, children=1)), # adult joins at 5s (within 10s grace)
-            (3.0, OC(adults=1, children=1)), # both still inside
+            (0.5, OC(children=1)),
+            (5.0, OC(adults=1, children=1)),
+            (3.0, OC(adults=1, children=1)),
         ]
 
         def patched_start():
@@ -92,10 +112,9 @@ def simulate():
         time.sleep(12)
         system.shutdown()
 
-    # ── Scenario: child alone, no adult — should lock ─────────────────────────
     def scenario_lock_triggered():
         print("\n" + "="*60)
-        print("SCENARIO 2: Child alone → no adult → lift locks")
+        print("SCENARIO 2: Child alone -> no adult -> lift locks")
         print("="*60)
 
         system = LiftSafetySystem()
@@ -103,10 +122,10 @@ def simulate():
 
         OC = ls.OccupantSnapshot
         script = [
-            (0.5, OC(children=1)),   # child enters
-            (4.0, OC(children=1)),   # still only child
-            (4.0, OC(children=1)),   # still only child
-            (4.0, OC(children=1)),   # grace expired by now → LOCKED
+            (0.5, OC(children=1)),
+            (4.0, OC(children=1)),
+            (4.0, OC(children=1)),
+            (4.0, OC(children=1)),
         ]
 
         def patched_start():
@@ -119,10 +138,9 @@ def simulate():
         time.sleep(16)
         system.shutdown()
 
-    # ── Scenario: adult leaves mid-ride → new grace → locks ──────────────────
     def scenario_adult_leaves_mid_ride():
         print("\n" + "="*60)
-        print("SCENARIO 3: Adult + child → adult leaves mid-ride → locks")
+        print("SCENARIO 3: Adult + child -> adult leaves mid-ride -> locks")
         print("="*60)
 
         system = LiftSafetySystem()
@@ -130,11 +148,11 @@ def simulate():
 
         OC = ls.OccupantSnapshot
         script = [
-            (0.5, OC(adults=1, children=1)),  # both enter
-            (3.0, OC(adults=1, children=1)),  # riding
-            (1.0, OC(children=1)),            # adult exits mid-ride (door opens briefly)
-            (4.0, OC(children=1)),            # still only child
-            (4.0, OC(children=1)),            # grace expires → LOCK
+            (0.5, OC(adults=1, children=1)),
+            (3.0, OC(adults=1, children=1)),
+            (1.0, OC(children=1)),
+            (4.0, OC(children=1)),
+            (4.0, OC(children=1)),
         ]
 
         def patched_start():

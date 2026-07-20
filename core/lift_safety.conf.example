@@ -1,0 +1,18 @@
+# /etc/lift_safety.conf
+# Field-calibration overrides for the Lift Anomaly Detection System.
+# Copy to /etc/lift_safety.conf and edit per installation - the app
+# re-reads this at every boot, no code changes or re-flash needed.
+
+[lift_safety]
+GRACE_PERIOD = 12
+CAMERA_ACTIVATE_DELAY = 3
+CHILD_HEIGHT_THRESHOLD = 0.58
+
+PIN_DOOR_SENSOR = 17
+PIN_LIFT_LOCK = 27
+PIN_DOOR_HOLD = 22
+PIN_BUZZER = 23
+PIN_STATUS_LED_G = 24
+PIN_STATUS_LED_R = 25
+
+OPERATOR_CONTACT = operator@building.com
