@@ -43,10 +43,10 @@ def simulate():
 
     class FakeHardware(ls.Hardware):
         def __init__(self): pass
-        def lock_lift(self):       log.warning("🔒 [SIM] Lift LOCKED")
-        def unlock_lift(self):     log.info   ("🔓 [SIM] Lift UNLOCKED")
-        def hold_doors_open(self): log.warning("🚪 [SIM] Doors held OPEN")
-        def release_doors(self):   log.info   ("🚪 [SIM] Doors released")
+        def lock_lift(self):       log.warning(" [SIM] Lift LOCKED")
+        def unlock_lift(self):     log.info   (" [SIM] Lift UNLOCKED")
+        def hold_doors_open(self): log.warning(" [SIM] Doors held OPEN")
+        def release_doors(self):   log.info   (" [SIM] Doors released")
         def cleanup(self):         pass
 
   

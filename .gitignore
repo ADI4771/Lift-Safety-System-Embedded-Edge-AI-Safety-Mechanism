@@ -13,5 +13,6 @@ env/
 
 *.mp4
 *.avi
-
+*.jpg
+*.png
 logs/

@@ -41,7 +41,7 @@ class Config:
     PIN_DOOR_HOLD           = 22     # OUTPUT — HIGH to hold doors open
 
     # Camera
-    CAMERA_INDEX            = 0      # 0 = default/first camera
+    CAMERA_INDEX            = 0      # 
 
     # Alert
     OPERATOR_CONTACT        = "operator@building.com"   # placeholder
@@ -140,7 +140,7 @@ class Detector:
 
     def __init__(self):
         log.info("Loading YOLO model …")
-        self.model = YOLO("yolov8n.pt")
+        self.model = YOLO("yolov8.pt")
         log.info("YOLO model ready.")
 
     def analyse(self, frame) -> OccupantSnapshot:
