@@ -105,7 +105,7 @@ The `GraceWatchdog` runs as a **daemon thread** with a cancel event — cancelle
 | Component | Details |
 |---|---|
 | **SBC** | Raspberry Pi 5 (ARM Cortex-A76, 4-core, 2.4 GHz) |
-| **Thermal Camera** | MLX90640 — 32×24 pixels, I2C, 55° FOV, ±1.5°C accuracy |
+| **Thermal Camera** | SeekThermal — 32×24 pixels, I2C, 55° FOV, ±1.5°C accuracy |
 | **Alert — Buzzer** | GPIO Pin 27 (BCM), active-high |
 | **Alert — LCD** | 16×2 I2C LCD, shows lift state + occupant counts |
 | **Door Sensor** | GPIO Pin 17 (BCM), interrupt-driven, 300ms debounce |
