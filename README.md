@@ -120,11 +120,16 @@ All pins are field-configurable via `/etc/lift_safety.conf` without a code chang
 ```
 yolov8.pt (FP32, 13MB)
         │
+        │  Quantization-Aware Training (QAT)
+        │  fake-quant nodes inserted, fine-tuned with STE
+        ▼
+yolov8_qat.pt (FP32 weights, quant-robust)
+        │
         │  ultralytics export → ONNX opset 17
         ▼
 yolov8_fp32.onnx (13MB)
         │
-        │  onnxruntime static INT8 quantization
+        │  onnxruntime static INT8 calibration/conversion
         │  calibration: 8 representative lift frames
         ▼
 yolov8_int8.onnx (6MB)
@@ -135,9 +140,10 @@ yolov8_int8.onnx (6MB)
    Raspberry Pi 5 inference @ 12 FPS
 ```
 
-Static INT8 quantization with per-tensor symmetric scheme. Calibration dataset uses 8 representative lift interior frames covering empty, adult-only, child-only, animal-only, and mixed occupancy scenarios.
+Two stages: (1) QAT — fake-quantization nodes inserted during training so the network fine-tunes weights that are robust to quantization error before export; (2) export + static calibration — ONNX Runtime fixes the final per-tensor scale/zero-point values using 8 representative lift-interior frames covering empty, adult-only, child-only, animal-only, and mixed occupancy scenarios. The calibration step is still required after QAT because it's what actually converts the fake-quantized graph into true low-precision ONNX ops for deployment.
 
 ---
+
 
 ---
 
@@ -196,7 +202,8 @@ python quantization/benchmark_yolov8.py
 ### Production (Raspberry Pi 5)
 
 ```bash
-
+# Uncomment GPIO and Picamera2 imports in lift_safety.py
+# Then add a run_on_pi() call to main.py's __main__ block, and:
 python core/main.py
 ```
 
