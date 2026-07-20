@@ -34,7 +34,7 @@ Benchmarked on **Raspberry Pi 5 (ARM Cortex-A76)** using ONNX Runtime with CPUEx
                          │ 3s delay (occupants settle)
                          ▼
 ┌─────────────────────────────────────────────────────────┐
-│              MLX90640 THERMAL CAMERA                    │
+│               THERMAL CAMERA                    │
 │         32×24 thermal frame → bilinear upscale          │
 │              → normalize → YOLOv8 input                │
 └────────────────────────┬────────────────────────────────┘
